@@ -420,6 +420,17 @@ def _apply_code_mapping(attrs: Dict[str, object], code_mapping: Dict[str, str], 
     return mapped
 
 
+def _convert_vertices_z_up_to_y_up(vertices: np.ndarray) -> np.ndarray:
+    """
+    Converte coordinate da sistema destrorso Z-up (x, y, z)
+    a sistema destrorso Y-up di glTF: (x, z, -y).
+    """
+    converted = vertices.copy()
+    converted[:, 1] = vertices[:, 2]
+    converted[:, 2] = -vertices[:, 1]
+    return converted
+
+
 # ----------------------------------------------------------------------
 # Costruzione della scena completa (DEM + horizons + faults + units)
 # ----------------------------------------------------------------------
@@ -473,6 +484,10 @@ def build_full_scene(model_dir: Path) -> Tuple[trimesh.Scene, Dict[str, Dict]]:
     surfaces_metadata: Dict[str, Dict] = {}
 
     for surf in surfaces:
+        # I TSurf sono tipicamente in Z-up, glTF usa Y-up.
+        # Converto una sola volta qui per evitare modelli ruotati di 90°.
+        surf.vertices = _convert_vertices_z_up_to_y_up(surf.vertices)
+
         # Collega attributi se presenti
         if surf.group == "FAULT":
             raw_attrs = attrs["FAULT"].get(surf.id, {})
